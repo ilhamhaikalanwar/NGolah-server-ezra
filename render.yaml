@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: nuxito-haki-bot
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_GUILD_ID
+        sync: false
+      - key: ANIME_CHANNEL_ID
+        sync: false
+      - key: MOVIE_CHANNEL_ID
+        sync: false
+      - key: TMDB_API_KEY
+        sync: false
+      - key: TIMEZONE
+        value: Asia/Jakarta

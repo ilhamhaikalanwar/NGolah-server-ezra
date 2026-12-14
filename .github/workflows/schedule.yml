@@ -1,0 +1,71 @@
+name: Anime & Film Indonesia Updates
+
+on:
+  schedule:
+    # Cek update anime setiap 30 menit
+    - cron: '*/30 * * * *'
+    # Jadwal anime harian jam 07:00 WIB (00:00 UTC)
+    - cron: '0 0 * * *'
+    # Jadwal film & series harian jam 09:00 WIB (02:00 UTC)
+    - cron: '0 2 * * *'
+    # Cek update film & series setiap 6 jam
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Mode eksekusi manual'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - anime-updates
+          - anime-schedule
+          - movie-updates
+          - movie-schedule
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --omit=dev
+
+      - name: Restore notification state
+        uses: actions/cache@v4
+        with:
+          path: data
+          key: nuxito-state-${{ github.run_id }}
+          restore-keys: |
+            nuxito-state-
+
+      - name: Run notifier
+        env:
+          ANIME_WEBHOOK_URL: ${{ secrets.ANIME_WEBHOOK_URL }}
+          MOVIE_WEBHOOK_URL: ${{ secrets.MOVIE_WEBHOOK_URL }}
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          ANIME_CHANNEL_ID: ${{ secrets.ANIME_CHANNEL_ID }}
+          MOVIE_CHANNEL_ID: ${{ secrets.MOVIE_CHANNEL_ID }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TIMEZONE: Asia/Jakarta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            node src/notify.js --mode=${{ github.event.inputs.mode }}
+          elif [ "${{ github.event.schedule }}" = "0 0 * * *" ]; then
+            node src/notify.js --mode=anime-schedule
+          elif [ "${{ github.event.schedule }}" = "0 2 * * *" ]; then
+            node src/notify.js --mode=movie-schedule
+          elif [ "${{ github.event.schedule }}" = "0 */6 * * *" ]; then
+            node src/notify.js --mode=movie-updates
+          else
+            node src/notify.js --mode=anime-updates
+          fi
