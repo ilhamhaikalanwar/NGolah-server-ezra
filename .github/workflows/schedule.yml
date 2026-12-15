@@ -2,22 +2,17 @@ name: Anime & Film Indonesia Updates
 
 on:
   schedule:
-    # Cek update anime setiap 30 menit
-    - cron: '*/30 * * * *'
-    # Jadwal anime harian jam 07:00 WIB (00:00 UTC)
-    - cron: '0 0 * * *'
-    # Jadwal film & series harian jam 09:00 WIB (02:00 UTC)
-    - cron: '0 2 * * *'
-    # Cek update film & series setiap 6 jam
-    - cron: '0 */6 * * *'
+    # Jalan tiap ~30 menit di menit non-sibuk (17 dan 47) agar tidak di-drop GitHub
+    - cron: '17,47 * * * *'
   workflow_dispatch:
     inputs:
       mode:
         description: 'Mode eksekusi manual'
         required: true
-        default: 'all'
+        default: 'auto'
         type: choice
         options:
+          - auto
           - all
           - anime-updates
           - anime-schedule
@@ -60,12 +55,6 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             node src/notify.js --mode=${{ github.event.inputs.mode }}
-          elif [ "${{ github.event.schedule }}" = "0 0 * * *" ]; then
-            node src/notify.js --mode=anime-schedule
-          elif [ "${{ github.event.schedule }}" = "0 2 * * *" ]; then
-            node src/notify.js --mode=movie-schedule
-          elif [ "${{ github.event.schedule }}" = "0 */6 * * *" ]; then
-            node src/notify.js --mode=movie-updates
           else
-            node src/notify.js --mode=anime-updates
+            node src/notify.js --mode=auto
           fi

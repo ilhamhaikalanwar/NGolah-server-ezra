@@ -8,8 +8,14 @@ import {
   buildMovieUpdateEmbed,
 } from './utils/embeds.js';
 import { StateStore } from './utils/stateStore.js';
+import { getDateStringInTz } from './utils/time.js';
 
 const store = new StateStore();
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function hasTarget(target) {
+  return Boolean(target.webhookUrl || (process.env.DISCORD_TOKEN && target.channelId));
+}
 
 /**
  * Send Discord embed(s) via Webhook URL (preferred) or Bot REST API fallback.
@@ -67,9 +73,35 @@ function getMovieTarget() {
   };
 }
 
+async function runAnimeSchedule({ force = false } = {}) {
+  const target = getAnimeTarget();
+  if (!hasTarget(target)) {
+    console.log('[Notify] Target anime belum dikonfigurasi, skip.');
+    return;
+  }
+
+  const todayWib = getDateStringInTz(0, 'Asia/Jakarta');
+  if (!force && store.getDateMark('lastAnimeScheduleDate') === todayWib) {
+    return;
+  }
+
+  const { dateStr, items } = await getAnimeSchedule(0);
+  await sendEmbeds({ ...target, embeds: [buildAnimeScheduleEmbed(dateStr, items, 'Hari Ini')] });
+  store.setDateMark('lastAnimeScheduleDate', todayWib);
+  console.log(`[Notify] Jadwal anime harian (${dateStr}) terkirim.`);
+}
+
 async function runAnimeUpdates() {
   const target = getAnimeTarget();
-  const updates = await getRecentAnimeUpdates(45);
+  if (!hasTarget(target)) {
+    console.log('[Notify] Target anime belum dikonfigurasi, skip.');
+    return;
+  }
+
+  // Ensure daily anime schedule is sent even if GitHub Actions skipped the morning cron
+  await runAnimeSchedule({ force: false });
+
+  const updates = await getRecentAnimeUpdates(240);
   let sent = 0;
 
   for (const item of updates) {
@@ -77,15 +109,31 @@ async function runAnimeUpdates() {
     await sendEmbeds({ ...target, embeds: [buildAnimeUpdateEmbed(item)] });
     store.markNotified('notifiedAnimeEpisodes', item.scheduleId);
     sent += 1;
+    await sleep(600);
   }
   console.log(`[Notify] Anime updates selesai: ${sent} notif dikirim.`);
 }
 
-async function runAnimeSchedule() {
-  const target = getAnimeTarget();
-  const { dateStr, items } = await getAnimeSchedule(0);
-  await sendEmbeds({ ...target, embeds: [buildAnimeScheduleEmbed(dateStr, items, 'Hari Ini')] });
-  console.log(`[Notify] Jadwal anime harian (${dateStr}) terkirim.`);
+async function runMovieSchedule({ force = false } = {}) {
+  if (!process.env.TMDB_API_KEY) {
+    console.log('[Notify] TMDB_API_KEY kosong, skip movie schedule.');
+    return;
+  }
+  const target = getMovieTarget();
+  if (!hasTarget(target)) {
+    console.log('[Notify] Target film belum dikonfigurasi, skip.');
+    return;
+  }
+
+  const todayWib = getDateStringInTz(0, 'Asia/Jakarta');
+  if (!force && store.getDateMark('lastMovieScheduleDate') === todayWib) {
+    return;
+  }
+
+  const schedule = await getMovieAndSeriesSchedule();
+  await sendEmbeds({ ...target, embeds: [buildMovieScheduleEmbed(schedule)] });
+  store.setDateMark('lastMovieScheduleDate', todayWib);
+  console.log(`[Notify] Jadwal film & series (${schedule.todayStr}) terkirim.`);
 }
 
 async function runMovieUpdates() {
@@ -94,6 +142,14 @@ async function runMovieUpdates() {
     return;
   }
   const target = getMovieTarget();
+  if (!hasTarget(target)) {
+    console.log('[Notify] Target film belum dikonfigurasi, skip.');
+    return;
+  }
+
+  // Ensure daily movie schedule is sent even if GitHub Actions skipped the morning cron
+  await runMovieSchedule({ force: false });
+
   const { movies, series } = await getLatestMovieAndSeriesUpdates();
   let sent = 0;
 
@@ -102,6 +158,7 @@ async function runMovieUpdates() {
     await sendEmbeds({ ...target, embeds: [buildMovieUpdateEmbed(movie)] });
     store.markNotified('notifiedMovies', movie.id);
     sent += 1;
+    await sleep(600);
   }
 
   for (const show of series) {
@@ -109,30 +166,26 @@ async function runMovieUpdates() {
     await sendEmbeds({ ...target, embeds: [buildMovieUpdateEmbed(show)] });
     store.markNotified('notifiedSeries', show.id);
     sent += 1;
+    await sleep(600);
   }
 
   console.log(`[Notify] Movie & series updates selesai: ${sent} notif dikirim.`);
 }
 
-async function runMovieSchedule() {
-  if (!process.env.TMDB_API_KEY) {
-    console.log('[Notify] TMDB_API_KEY kosong, skip movie schedule.');
-    return;
-  }
-  const target = getMovieTarget();
-  const schedule = await getMovieAndSeriesSchedule();
-  await sendEmbeds({ ...target, embeds: [buildMovieScheduleEmbed(schedule)] });
-  console.log(`[Notify] Jadwal film & series (${schedule.todayStr}) terkirim.`);
-}
-
-const modeArg = process.argv.find((arg) => arg.startsWith('--mode='))?.split('=')[1] || 'all';
+const modeArg = process.argv.find((arg) => arg.startsWith('--mode='))?.split('=')[1] || 'auto';
 
 const runners = {
+  auto: [runAnimeUpdates, runMovieUpdates],
   'anime-updates': [runAnimeUpdates],
-  'anime-schedule': [runAnimeSchedule],
+  'anime-schedule': [() => runAnimeSchedule({ force: true })],
   'movie-updates': [runMovieUpdates],
-  'movie-schedule': [runMovieSchedule],
-  all: [runAnimeUpdates, runAnimeSchedule, runMovieUpdates, runMovieSchedule],
+  'movie-schedule': [() => runMovieSchedule({ force: true })],
+  all: [
+    () => runAnimeSchedule({ force: true }),
+    runAnimeUpdates,
+    () => runMovieSchedule({ force: true }),
+    runMovieUpdates,
+  ],
 };
 
 const selected = runners[modeArg];

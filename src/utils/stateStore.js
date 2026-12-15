@@ -16,6 +16,8 @@ export class StateStore {
       notifiedAnimeEpisodes: [],
       notifiedMovies: [],
       notifiedSeries: [],
+      lastAnimeScheduleDate: '',
+      lastMovieScheduleDate: '',
     };
     this.load();
   }
@@ -29,6 +31,8 @@ export class StateStore {
           notifiedAnimeEpisodes: Array.isArray(parsed.notifiedAnimeEpisodes) ? parsed.notifiedAnimeEpisodes : [],
           notifiedMovies: Array.isArray(parsed.notifiedMovies) ? parsed.notifiedMovies : [],
           notifiedSeries: Array.isArray(parsed.notifiedSeries) ? parsed.notifiedSeries : [],
+          lastAnimeScheduleDate: typeof parsed.lastAnimeScheduleDate === 'string' ? parsed.lastAnimeScheduleDate : '',
+          lastMovieScheduleDate: typeof parsed.lastMovieScheduleDate === 'string' ? parsed.lastMovieScheduleDate : '',
         };
       }
     } catch {
@@ -55,5 +59,14 @@ export class StateStore {
       }
       this.save();
     }
+  }
+
+  getDateMark(key) {
+    return this.state[key] || '';
+  }
+
+  setDateMark(key, dateStr) {
+    this.state[key] = dateStr;
+    this.save();
   }
 }
