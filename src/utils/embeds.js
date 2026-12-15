@@ -152,3 +152,99 @@ export function buildMovieScheduleEmbed({ todayStr, nowPlaying, upcoming, series
 
   return embed;
 }
+
+const COLOR_ART_REJECTED = 0xed4245; // Discord red
+const COLOR_ART_REVOKED = 0x95a5a6; // Neutral gray
+
+/**
+ * Build an embed summarizing the setup of the 4 art tier roles.
+ * @param {{ created: any[], existing: any[] }} data
+ */
+export function buildArtRoleSetupEmbed({ created, existing }) {
+  const formatRoles = (roles) =>
+    roles.length ? roles.map((role) => `• <@&${role.id}> (\`${role.name}\`)`).join('\n') : '_Tidak ada_';
+
+  return new EmbedBuilder()
+    .setColor(COLOR_UPDATE)
+    .setTitle('🎨 Setup Role Penilaian Seni')
+    .setDescription('Role tingkatan seni siap digunakan oleh admin melalui `/nilai-seni`.')
+    .addFields(
+      { name: '🆕 Baru Dibuat', value: formatRoles(created), inline: false },
+      { name: '✅ Sudah Tersedia', value: formatRoles(existing), inline: false },
+    )
+    .setFooter({ text: 'Pastikan posisi role bot berada di atas role seni tersebut' })
+    .setTimestamp();
+}
+
+/**
+ * Build an embed for an admin's artwork evaluation result.
+ * @param {{
+ *   targetUser: { id: string, tag?: string, displayAvatarURL?: () => string },
+ *   adminUser: { id: string },
+ *   status: 'approved' | 'rejected' | 'revoked',
+ *   tierInfo?: { name: string, color: number } | null,
+ *   assignedRole?: { id: string, name: string } | null,
+ *   removedRoles?: Array<{ id: string, name: string }>,
+ *   note?: string | null,
+ *   artworkUrl?: string | null,
+ * }} data
+ */
+export function buildArtEvaluationEmbed({
+  targetUser,
+  adminUser,
+  status,
+  tierInfo = null,
+  assignedRole = null,
+  removedRoles = [],
+  note = null,
+  artworkUrl = null,
+}) {
+  let color = COLOR_ART_REJECTED;
+  let title = '🎨 Hasil Penilaian Karya Seni';
+  let statusText = '❌ **Belum Pantas** — Karya belum memenuhi syarat untuk mendapatkan role seni ini.';
+
+  if (status === 'approved' && assignedRole) {
+    color = tierInfo?.color ?? COLOR_UPDATE;
+    title = `🎨 Penilaian Seni Disetujui: ${assignedRole.name}`;
+    statusText = `✅ **Pantas!** Mendapatkan role <@&${assignedRole.id}>`;
+  } else if (status === 'revoked') {
+    color = COLOR_ART_REVOKED;
+    title = '🎨 Role Seni Dicabut';
+    statusText =
+      removedRoles.length > 0
+        ? `🗑️ Role seni sebelumnya telah dicabut: ${removedRoles.map((r) => `<@&${r.id}>`).join(', ')}`
+        : 'ℹ️ Member tidak memiliki role seni aktif untuk dicabut.';
+  }
+
+  const embed = new EmbedBuilder()
+    .setColor(color)
+    .setTitle(title)
+    .setDescription(statusText)
+    .addFields(
+      { name: '👤 Kreator', value: `<@${targetUser.id}>`, inline: true },
+      { name: '🛡️ Dinilai Oleh', value: `<@${adminUser.id}>`, inline: true },
+    )
+    .setTimestamp();
+
+  if (status === 'approved' && removedRoles.length > 0) {
+    embed.addFields({
+      name: '🔄 Role Sebelumnya Diganti',
+      value: removedRoles.map((r) => `<@&${r.id}>`).join(', '),
+      inline: false,
+    });
+  }
+
+  if (note) {
+    embed.addFields({ name: '📝 Catatan Admin', value: truncate(note, 1000), inline: false });
+  }
+
+  if (typeof targetUser.displayAvatarURL === 'function') {
+    embed.setThumbnail(targetUser.displayAvatarURL());
+  }
+
+  if (artworkUrl) {
+    embed.setImage(artworkUrl);
+  }
+
+  return embed;
+}

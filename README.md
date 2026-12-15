@@ -18,6 +18,12 @@ Bot Discord otomatis untuk mengirim kabar update episode anime terbaru, jadwal t
      - `/jadwal-film` — Cek jadwal bioskop Indonesia & series tayang hari ini.
      - `/update-film` — Cek film & series terbaru yang rilis / trending di Indonesia.
 
+3. **Penilaian Role Seni (Admin Only)**
+   - **4 Tingkatan Role Seni**: `Pemula Seni`, `Lanjutan Seni`, `Hard Seni`, dan `Profesional Seni`.
+   - **Slash Commands (khusus Admin / Manage Roles)**:
+     - `/setup-role-seni` — Membuat 4 role seni otomatis di server jika belum ada.
+     - `/nilai-seni` — Admin menilai karya member dan menentukan apakah pantas mendapat salah satu dari 4 role seni, ditolak (`Belum Pantas / Ditolak`), atau dicabut (`Cabut Role Seni`), lengkap dengan catatan & lampiran karya.
+
 ## Cara Setup
 
 1. **Buat Bot di Discord Developer Portal**
@@ -25,7 +31,7 @@ Bot Discord otomatis untuk mengirim kabar update episode anime terbaru, jadwal t
    - Masuk ke menu **Bot** -> klik **Reset Token** -> salin token ke `DISCORD_TOKEN`.
    - Masuk ke menu **OAuth2 -> URL Generator**:
      - Scopes: `bot`, `applications.commands`
-     - Bot Permissions: `Send Messages`, `Embed Links`, `View Channels`
+     - Bot Permissions: `Send Messages`, `Embed Links`, `View Channels`, `Manage Roles`
    - Buka URL invite tersebut dan masukkan bot ke server **Nuxito Haki**.
 
 2. **Ambil TMDB API Key (Gratis)**

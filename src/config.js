@@ -6,6 +6,12 @@ export const config = {
   guildId: process.env.DISCORD_GUILD_ID || '',
   animeChannelId: process.env.ANIME_CHANNEL_ID || '',
   movieChannelId: process.env.MOVIE_CHANNEL_ID || '',
+  reportsChannelId: process.env.REPORTS_CHANNEL_ID || '',
+  headAdminRoleId: process.env.HEAD_ADMIN_ROLE_ID || '',
+  ticketChannelPrefixes: (process.env.TICKET_CHANNEL_PREFIXES || 'ticket-,tiket-,laporan-,report-')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean),
   tmdbApiKey: process.env.TMDB_API_KEY || '',
   timezone: process.env.TIMEZONE || 'Asia/Jakarta',
   animeCheckCron: process.env.ANIME_CHECK_CRON || '*/10 * * * *',

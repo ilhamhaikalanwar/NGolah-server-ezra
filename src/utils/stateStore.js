@@ -18,6 +18,7 @@ export class StateStore {
       notifiedSeries: [],
       lastAnimeScheduleDate: '',
       lastMovieScheduleDate: '',
+      ticketRecords: [],
     };
     this.load();
   }
@@ -33,6 +34,7 @@ export class StateStore {
           notifiedSeries: Array.isArray(parsed.notifiedSeries) ? parsed.notifiedSeries : [],
           lastAnimeScheduleDate: typeof parsed.lastAnimeScheduleDate === 'string' ? parsed.lastAnimeScheduleDate : '',
           lastMovieScheduleDate: typeof parsed.lastMovieScheduleDate === 'string' ? parsed.lastMovieScheduleDate : '',
+          ticketRecords: Array.isArray(parsed.ticketRecords) ? parsed.ticketRecords : [],
         };
       }
     } catch {
@@ -68,5 +70,40 @@ export class StateStore {
   setDateMark(key, dateStr) {
     this.state[key] = dateStr;
     this.save();
+  }
+
+  /**
+   * Record or update the admin on duty for a ticket channel.
+   * @param {{ channelId: string, channelName?: string, adminId: string, adminTag: string, status: string, timestamp?: string }} record
+   */
+  recordTicketDuty(record) {
+    const existingIdx = this.state.ticketRecords.findIndex((r) => r.channelId === record.channelId);
+    const entry = {
+      channelId: record.channelId,
+      channelName: record.channelName || '',
+      adminId: record.adminId,
+      adminTag: record.adminTag,
+      status: record.status,
+      updatedAt: record.timestamp || new Date().toISOString(),
+    };
+
+    if (existingIdx >= 0) {
+      this.state.ticketRecords[existingIdx] = {
+        ...this.state.ticketRecords[existingIdx],
+        ...entry,
+      };
+    } else {
+      this.state.ticketRecords.push(entry);
+      if (this.state.ticketRecords.length > MAX_STORED_IDS) {
+        this.state.ticketRecords = this.state.ticketRecords.slice(-MAX_STORED_IDS);
+      }
+    }
+
+    this.save();
+    return entry;
+  }
+
+  getTicketRecords(limit = 15) {
+    return this.state.ticketRecords.slice(-limit).reverse();
   }
 }
