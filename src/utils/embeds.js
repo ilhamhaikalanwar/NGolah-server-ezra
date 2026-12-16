@@ -96,6 +96,11 @@ export function buildAnimeScheduleEmbed(dateStr, items, label = 'Hari Ini') {
     });
   }
 
+  const featuredBanner = items.map((i) => i.bannerImage || i.coverImage).find(Boolean);
+  if (featuredBanner) {
+    embed.setImage(featuredBanner);
+  }
+
   return embed;
 }
 
@@ -157,6 +162,13 @@ export function buildMovieScheduleEmbed({ todayStr, nowPlaying, upcoming, series
     { name: '🗓️ Segera Tayang (Upcoming ID)', value: formatList(upcoming), inline: false },
     { name: '📺 Series Tayang Hari Ini', value: formatList(seriesAiring), inline: false },
   );
+
+  const featuredBanner = [...nowPlaying, ...upcoming, ...seriesAiring]
+    .map((m) => m.backdropUrl || m.posterUrl)
+    .find(Boolean);
+  if (featuredBanner) {
+    embed.setImage(featuredBanner);
+  }
 
   return embed;
 }

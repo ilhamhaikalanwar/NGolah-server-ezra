@@ -169,6 +169,8 @@ export function buildTicketFormatEmbed(creatorId = null) {
  *   channelId: string,
  *   channelName: string,
  *   creatorId?: string | null,
+ *   creatorAvatarUrl?: string | null,
+ *   creatorTag?: string | null,
  *   headAdminRole?: { id: string } | null,
  *   status?: 'pending' | 'claimed' | 'resolved',
  *   adminUser?: { id: string, tag?: string, username?: string } | null,
@@ -181,6 +183,8 @@ export function buildTicketReportPayload({
   channelId,
   channelName,
   creatorId = null,
+  creatorAvatarUrl = null,
+  creatorTag = null,
   headAdminRole = null,
   status = 'pending',
   adminUser = null,
@@ -222,6 +226,13 @@ export function buildTicketReportPayload({
     )
     .setFooter({ text: `Ticket ID: ${channelId}` })
     .setTimestamp();
+
+  if (creatorAvatarUrl) {
+    embed.setThumbnail(creatorAvatarUrl);
+    if (creatorTag) {
+      embed.setAuthor({ name: creatorTag, iconURL: creatorAvatarUrl });
+    }
+  }
 
   if (updatedAtUnix) {
     embed.addFields({
@@ -266,6 +277,22 @@ export function buildTicketReportPayload({
 }
 
 /**
+ * Fetch the ticket creator's user info (avatar & tag) if available.
+ * @param {import('discord.js').Guild} guild
+ * @param {string | null} creatorId
+ */
+async function resolveCreatorProfile(guild, creatorId) {
+  if (!creatorId) return { creatorAvatarUrl: null, creatorTag: null };
+  const member = await guild.members?.fetch?.(creatorId).catch(() => null);
+  const user = member?.user || (await guild.client?.users?.fetch?.(creatorId).catch(() => null));
+  if (!user) return { creatorAvatarUrl: null, creatorTag: null };
+  return {
+    creatorAvatarUrl: typeof user.displayAvatarURL === 'function' ? user.displayAvatarURL({ size: 512 }) : null,
+    creatorTag: user.tag || user.username || null,
+  };
+}
+
+/**
  * Send a notification to #reports and auto-send the ticket format into the new ticket channel.
  * @param {import('discord.js').GuildBasedChannel} channel
  */
@@ -274,6 +301,7 @@ export async function handleNewTicketChannel(channel) {
 
   const guild = channel.guild;
   const creatorId = detectTicketCreatorId(channel);
+  const { creatorAvatarUrl, creatorTag } = await resolveCreatorProfile(guild, creatorId);
 
   // Send automatic complaint/role application format into the new ticket channel
   if (channel.isTextBased?.()) {
@@ -298,6 +326,8 @@ export async function handleNewTicketChannel(channel) {
     channelId: channel.id,
     channelName: channel.name,
     creatorId,
+    creatorAvatarUrl,
+    creatorTag,
     headAdminRole,
     status: 'pending',
     createdAtUnix: Math.floor((channel.createdTimestamp || Date.now()) / 1000),
@@ -346,6 +376,7 @@ export async function handleTicketButtonInteraction(interaction, stateStore) {
 
   const headAdminRole = findHeadAdminRole(guild);
   const creatorId = ticketChannel ? detectTicketCreatorId(ticketChannel) : null;
+  const { creatorAvatarUrl, creatorTag } = await resolveCreatorProfile(guild, creatorId);
   const createdAtUnix = ticketChannel?.createdTimestamp
     ? Math.floor(ticketChannel.createdTimestamp / 1000)
     : nowUnix;
@@ -355,6 +386,8 @@ export async function handleTicketButtonInteraction(interaction, stateStore) {
     channelId,
     channelName,
     creatorId,
+    creatorAvatarUrl,
+    creatorTag,
     headAdminRole,
     status,
     adminUser: interaction.user,

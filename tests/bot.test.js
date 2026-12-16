@@ -93,16 +93,38 @@ test('Embed builders produce valid Discord embeds', () => {
   assert.equal(movieUpdateEmbed.toJSON().thumbnail.url, 'https://example.com/poster.jpg');
   assert.equal(movieUpdateEmbed.toJSON().image.url, 'https://example.com/backdrop.jpg');
 
-  const scheduleEmbed = buildAnimeScheduleEmbed('2026-12-14', [], 'Hari Ini');
+  const scheduleEmbed = buildAnimeScheduleEmbed(
+    '2026-12-14',
+    [
+      {
+        title: 'Frieren',
+        episode: 12,
+        airingAt: 1797249600,
+        siteUrl: 'https://anilist.co',
+        bannerImage: 'https://example.com/anime-schedule-banner.jpg',
+        platforms: [],
+      },
+    ],
+    'Hari Ini',
+  );
   assert.ok(scheduleEmbed.toJSON().title.includes('Jadwal Update Anime'));
+  assert.equal(scheduleEmbed.toJSON().image.url, 'https://example.com/anime-schedule-banner.jpg');
 
   const movieEmbed = buildMovieScheduleEmbed({
     todayStr: '2026-12-14',
-    nowPlaying: [],
+    nowPlaying: [
+      {
+        title: 'Film Contoh',
+        releaseDate: '2026-12-14',
+        tmdbUrl: 'https://www.themoviedb.org/movie/1',
+        backdropUrl: 'https://example.com/movie-schedule-banner.jpg',
+      },
+    ],
     upcoming: [],
     seriesAiring: [],
   });
   assert.ok(movieEmbed.toJSON().title.includes('Jadwal Film & Series Indonesia'));
+  assert.equal(movieEmbed.toJSON().image.url, 'https://example.com/movie-schedule-banner.jpg');
 });
 
 test('All 7 slash commands are registered in commandMap', () => {
@@ -288,6 +310,8 @@ test('buildTicketReportPayload builds Head Admin notification and claim buttons'
     channelId: '200',
     channelName: 'ticket-0001',
     creatorId: '999888777666555444',
+    creatorAvatarUrl: 'https://cdn.discordapp.com/avatars/999/avatar.png',
+    creatorTag: 'Creator#0001',
     headAdminRole: { id: '300' },
     status: 'pending',
   });
@@ -295,6 +319,8 @@ test('buildTicketReportPayload builds Head Admin notification and claim buttons'
   assert.equal(pending.components[0].toJSON().components.length, 2);
   assert.equal(pending.components[0].toJSON().components[0].custom_id, 'ticket_claim:200');
   assert.ok(pending.embeds[0].toJSON().fields.some((f) => f.value.includes('999888777666555444')));
+  assert.equal(pending.embeds[0].toJSON().thumbnail.url, 'https://cdn.discordapp.com/avatars/999/avatar.png');
+  assert.equal(pending.embeds[0].toJSON().author.name, 'Creator#0001');
 
   const claimed = buildTicketReportPayload({
     guildId: '100',
