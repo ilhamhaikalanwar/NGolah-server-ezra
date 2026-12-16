@@ -1,6 +1,6 @@
 import { SlashCommandBuilder } from 'discord.js';
 import { getMovieAndSeriesSchedule } from '../services/movieService.js';
-import { buildMovieScheduleEmbed } from '../utils/embeds.js';
+import { buildMovieScheduleCards } from '../utils/embeds.js';
 
 export const data = new SlashCommandBuilder()
   .setName('jadwal-film')
@@ -9,6 +9,9 @@ export const data = new SlashCommandBuilder()
 export async function execute(interaction) {
   await interaction.deferReply();
   const schedule = await getMovieAndSeriesSchedule();
-  const embed = buildMovieScheduleEmbed(schedule);
-  await interaction.editReply({ embeds: [embed] });
+  const embeds = buildMovieScheduleCards(schedule);
+  await interaction.editReply({
+    content: `🎬 **Jadwal Film & Series Indonesia (${schedule.todayStr})**:`,
+    embeds,
+  });
 }

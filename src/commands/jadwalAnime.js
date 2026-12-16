@@ -1,6 +1,6 @@
 import { SlashCommandBuilder } from 'discord.js';
 import { getAnimeSchedule } from '../services/animeService.js';
-import { buildAnimeScheduleEmbed } from '../utils/embeds.js';
+import { buildAnimeScheduleCards } from '../utils/embeds.js';
 
 const DAY_LABELS = {
   0: 'Hari Ini',
@@ -26,7 +26,13 @@ export const data = new SlashCommandBuilder()
 export async function execute(interaction) {
   await interaction.deferReply();
   const dayOffset = interaction.options.getInteger('hari') ?? 0;
+  const label = DAY_LABELS[dayOffset] || 'Hari Ini';
   const { dateStr, items } = await getAnimeSchedule(dayOffset);
-  const embed = buildAnimeScheduleEmbed(dateStr, items, DAY_LABELS[dayOffset] || 'Hari Ini');
-  await interaction.editReply({ embeds: [embed] });
+  const embeds = buildAnimeScheduleCards(dateStr, items, label);
+  await interaction.editReply({
+    content: items.length
+      ? `📅 **Jadwal Anime (${label} • ${dateStr})** — menampilkan ${embeds.length} anime:`
+      : undefined,
+    embeds,
+  });
 }

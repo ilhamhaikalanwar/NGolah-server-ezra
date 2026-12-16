@@ -105,6 +105,46 @@ export function buildAnimeScheduleEmbed(dateStr, items, label = 'Hari Ini') {
 }
 
 /**
+ * Build individual card embeds (name, link, explanation, image) for anime schedule items.
+ * @param {string} dateStr
+ * @param {any[]} items
+ * @param {string} label
+ */
+export function buildAnimeScheduleCards(dateStr, items, label = 'Hari Ini') {
+  if (!items.length) {
+    return [buildAnimeScheduleEmbed(dateStr, items, label)];
+  }
+
+  return items.slice(0, 6).map((item) => {
+    const platformText =
+      item.platforms?.length > 0 ? item.platforms.join(', ') : 'Cek Bstation / Muse Indonesia / Crunchyroll';
+    const embed = new EmbedBuilder()
+      .setColor(COLOR_ANIME)
+      .setTitle(`📅 ${item.title} (Ep ${item.episode})`)
+      .setURL(item.siteUrl)
+      .setDescription(`Jadwal tayang **${label}** pukul **${formatWibTime(item.airingAt)} WIB**`)
+      .addFields(
+        { name: '⭐ Skor', value: item.score ? `${item.score}%` : 'Belum ada', inline: true },
+        { name: '📺 Platform Resmi (ID)', value: platformText, inline: true },
+      )
+      .setFooter({ text: `Sumber: AniList • ${label}` })
+      .setTimestamp(new Date(item.airingAt * 1000));
+
+    if (item.genres?.length) {
+      embed.addFields({ name: '🏷️ Genre', value: item.genres.join(', '), inline: false });
+    }
+    if (item.coverImage) {
+      embed.setThumbnail(item.coverImage);
+    }
+    const banner = item.bannerImage || item.coverImage;
+    if (banner) {
+      embed.setImage(banner);
+    }
+    return embed;
+  });
+}
+
+/**
  * Build an embed for a new movie or series update in Indonesia.
  * @param {any} item
  */
@@ -171,6 +211,46 @@ export function buildMovieScheduleEmbed({ todayStr, nowPlaying, upcoming, series
   }
 
   return embed;
+}
+
+/**
+ * Build individual card embeds (name, link, explanation, image) for movie/series schedule items.
+ * @param {{ todayStr: string, nowPlaying: any[], upcoming: any[], seriesAiring: any[] }} data
+ */
+export function buildMovieScheduleCards({ todayStr, nowPlaying, upcoming, seriesAiring }) {
+  const tagged = [
+    ...nowPlaying.slice(0, 2).map((item) => ({ item, category: '🍿 Sedang Tayang di Bioskop (ID)' })),
+    ...upcoming.slice(0, 2).map((item) => ({ item, category: '🗓️ Segera Tayang (Upcoming ID)' })),
+    ...seriesAiring.slice(0, 2).map((item) => ({ item, category: '📺 Series Tayang Hari Ini' })),
+  ];
+
+  if (!tagged.length) {
+    return [buildMovieScheduleEmbed({ todayStr, nowPlaying, upcoming, seriesAiring })];
+  }
+
+  return tagged.map(({ item, category }) => {
+    const embed = new EmbedBuilder()
+      .setColor(COLOR_MOVIE)
+      .setTitle(`🎬 ${item.title}`)
+      .setURL(item.tmdbUrl)
+      .setDescription(truncate(item.overview, 220))
+      .addFields(
+        { name: '📌 Kategori', value: category, inline: true },
+        { name: '📅 Tanggal Rilis', value: item.releaseDate || 'TBA', inline: true },
+        { name: '⭐ Rating TMDB', value: item.rating ? `${item.rating}/10` : 'Belum ada', inline: true },
+      )
+      .setFooter({ text: 'Sumber: TMDB Region Indonesia (ID)' })
+      .setTimestamp();
+
+    if (item.posterUrl) {
+      embed.setThumbnail(item.posterUrl);
+    }
+    const banner = item.backdropUrl || item.posterUrl;
+    if (banner) {
+      embed.setImage(banner);
+    }
+    return embed;
+  });
 }
 
 const COLOR_ART_REJECTED = 0xed4245; // Discord red

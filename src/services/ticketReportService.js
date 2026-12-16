@@ -228,7 +228,7 @@ export function buildTicketReportPayload({
     .setTimestamp();
 
   if (creatorAvatarUrl) {
-    embed.setThumbnail(creatorAvatarUrl);
+    embed.setImage(creatorAvatarUrl);
     if (creatorTag) {
       embed.setAuthor({ name: creatorTag, iconURL: creatorAvatarUrl });
     }
