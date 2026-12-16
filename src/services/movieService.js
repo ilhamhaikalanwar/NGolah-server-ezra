@@ -3,6 +3,7 @@ import { getDateStringInTz } from '../utils/time.js';
 
 const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
 const TMDB_IMAGE_BASE = 'https://image.tmdb.org/t/p/w500';
+const TMDB_BACKDROP_BASE = 'https://image.tmdb.org/t/p/w780';
 
 /**
  * Fetch JSON from TMDB API v3.
@@ -39,6 +40,7 @@ function normalizeMovie(item, type = 'movie') {
     releaseDate: releaseDate || 'TBA',
     rating: item.vote_average ? Number(item.vote_average.toFixed(1)) : null,
     posterUrl: item.poster_path ? `${TMDB_IMAGE_BASE}${item.poster_path}` : null,
+    backdropUrl: item.backdrop_path ? `${TMDB_BACKDROP_BASE}${item.backdrop_path}` : null,
     tmdbUrl: `https://www.themoviedb.org/${type}/${item.id}`,
     popularity: item.popularity || 0,
   };

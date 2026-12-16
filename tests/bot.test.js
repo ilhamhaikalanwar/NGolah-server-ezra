@@ -13,6 +13,7 @@ import {
   buildArtEvaluationEmbed,
   buildArtRoleSetupEmbed,
   buildMovieScheduleEmbed,
+  buildMovieUpdateEmbed,
 } from '../src/utils/embeds.js';
 import { ART_ROLE_TIERS, ensureArtRoles, evaluateMemberArtRole } from '../src/services/artRoleService.js';
 import {
@@ -71,9 +72,26 @@ test('Embed builders produce valid Discord embeds', () => {
     score: 91,
     genres: ['Adventure', 'Fantasy'],
     siteUrl: 'https://anilist.co/anime/154587',
+    coverImage: 'https://example.com/cover.jpg',
+    bannerImage: 'https://example.com/banner.jpg',
     platforms: ['Muse Indonesia', 'Bstation (Bilibili)'],
   });
   assert.ok(updateEmbed.toJSON().title.includes('Sousou no Frieren'));
+  assert.equal(updateEmbed.toJSON().image.url, 'https://example.com/banner.jpg');
+
+  const movieUpdateEmbed = buildMovieUpdateEmbed({
+    id: 1,
+    type: 'tv',
+    title: 'Harry Potter',
+    overview: 'Petualangan sihir',
+    releaseDate: '2026-12-25',
+    rating: 8.5,
+    posterUrl: 'https://example.com/poster.jpg',
+    backdropUrl: 'https://example.com/backdrop.jpg',
+    tmdbUrl: 'https://www.themoviedb.org/tv/1',
+  });
+  assert.equal(movieUpdateEmbed.toJSON().thumbnail.url, 'https://example.com/poster.jpg');
+  assert.equal(movieUpdateEmbed.toJSON().image.url, 'https://example.com/backdrop.jpg');
 
   const scheduleEmbed = buildAnimeScheduleEmbed('2026-12-14', [], 'Hari Ini');
   assert.ok(scheduleEmbed.toJSON().title.includes('Jadwal Update Anime'));

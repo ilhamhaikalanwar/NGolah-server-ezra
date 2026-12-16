@@ -40,6 +40,7 @@ query ($start: Int, $end: Int, $page: Int) {
         coverImage {
           large
         }
+        bannerImage
         genres
         externalLinks {
           site
@@ -116,6 +117,7 @@ function normalizeScheduleItem(item) {
     score: item.media?.averageScore || null,
     genres: (item.media?.genres || []).slice(0, 3),
     coverImage: item.media?.coverImage?.large || null,
+    bannerImage: item.media?.bannerImage || null,
     siteUrl: item.media?.siteUrl || 'https://anilist.co',
     platforms: extractStreamingPlatforms(item.media?.externalLinks),
   };

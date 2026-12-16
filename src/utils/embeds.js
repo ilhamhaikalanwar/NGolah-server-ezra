@@ -37,6 +37,10 @@ export function buildAnimeUpdateEmbed(item) {
   if (item.coverImage) {
     embed.setThumbnail(item.coverImage);
   }
+  const banner = item.bannerImage || item.coverImage;
+  if (banner) {
+    embed.setImage(banner);
+  }
   return embed;
 }
 
@@ -117,6 +121,10 @@ export function buildMovieUpdateEmbed(item) {
 
   if (item.posterUrl) {
     embed.setThumbnail(item.posterUrl);
+  }
+  const banner = item.backdropUrl || item.posterUrl;
+  if (banner) {
+    embed.setImage(banner);
   }
   return embed;
 }
